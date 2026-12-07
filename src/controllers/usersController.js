@@ -5,6 +5,7 @@ const getItemById = require("../services/getItemById");
 const { createJSONWebToken } = require("../helper/jsonWebToken");
 const { jwtPrivateKey } = require("../secret");
 const { sendMailer } = require("../helper/email");
+const jwt = require("jsonwebtoken");
 
 const registerUser = async (req, res, next) => {
   try {
@@ -66,15 +67,38 @@ const registerUser = async (req, res, next) => {
 
     return successResponseHandler(res, {
       statusCode: 201,
-      message: "users registered successfully",
-      payload: {
-        token,
-      },
+      message:
+        "Registration successful! Please check your email to verify your account and complete the registration process.",
     });
   } catch (error) {
     next(error);
   }
 };
+const varifyUser = async (req, res, next) => {
+  try {
+    const token = req.params.token;
+    const decode = jwt.verify(token, jwtPrivateKey);
+    const { name, email, password } = decode;
+    const userExist = await User.exists({ email: email });
+    if (userExist) {
+      throw createHttpError(409, "User already verified. Please login.");
+    }
+    await User.create({
+      name,
+      email,
+      password,
+    });
+
+    successResponseHandler(res, {
+      statusCode: 201,
+      message:
+        "Email verified successfully. Your account has been created. Please login.",
+    });
+  } catch (error) {
+    next(error);
+  }
+};
+
 const getUsers = async (req, res, next) => {
   try {
     const search = req.query.search || "";
@@ -164,4 +188,4 @@ const deleteUser = async (req, res, next) => {
     next(error);
   }
 };
-module.exports = { getUsers, getUser, deleteUser, registerUser };
+module.exports = { getUsers, getUser, deleteUser, registerUser, varifyUser };
