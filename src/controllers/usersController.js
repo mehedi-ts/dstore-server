@@ -4,10 +4,11 @@ const { successResponseHandler } = require("../utils/responsehandler");
 const getItemById = require("../services/getItemById");
 const { createJSONWebToken } = require("../helper/jsonWebToken");
 const { jwtPrivateKey } = require("../secret");
+const { sendMailer } = require("../helper/email");
 
 const registerUser = async (req, res, next) => {
   try {
-    const { name, email } = req.body;
+    const { name, email, password } = req.body;
     const userExists = await User.exists({ email: email });
     if (userExists) {
       throw createHttpError(
@@ -16,15 +17,57 @@ const registerUser = async (req, res, next) => {
       );
     }
     //create jwt
-    const token = createJSONWebToken({ name, email }, jwtPrivateKey, "10m");
+    const token = createJSONWebToken(
+      { name, email, password },
+      jwtPrivateKey,
+      "10m",
+    );
+    const verificationLink = `http://localhost:3000/api/users/verify/${token}`;
+    const emailData = {
+      to: email,
+      subject: "Verify Your Email Address – Complete Your Registration",
+      html: `
+<div style="font-family: Arial, sans-serif; max-width: 600px; margin: auto; padding: 30px; background: #f8fafc; border-radius: 12px;">
+  <h1 style="color: #2563eb;">Welcome, ${name}! 🎉</h1>
 
-    const user = { name, email };
+  <p style="color: #334155; font-size: 16px;">
+    Thank you for joining us! We're excited to have you on board.
+  </p>
+
+  <p style="color: #334155;">
+    To complete your registration and activate your account,
+    please verify your email address by clicking the button below.
+  </p>
+
+  <a href="${verificationLink}"
+     style="display: inline-block; padding: 14px 28px; background: #2563eb; color: white; text-decoration: none; border-radius: 8px; font-weight: bold;">
+    Verify My Email
+  </a>
+
+  <p style="color: #64748b; font-size: 14px; margin-top: 25px;">
+    This verification link will expire in 10 minutes.
+  </p>
+
+  <p style="color: #64748b; font-size: 13px;">
+    If you didn't create an account, you can safely ignore this email.
+  </p>
+
+  <hr style="border: none; border-top: 1px solid #e2e8f0;">
+
+  <p style="color: #94a3b8; font-size: 12px; text-align: center;">
+    © 2026 Your App. All rights reserved.
+  </p>
+</div>
+`,
+    };
+
+    //send this token in user email
+    await sendMailer({ emailData });
 
     return successResponseHandler(res, {
       statusCode: 201,
       message: "users registered successfully",
       payload: {
-        user,
         token,
       },
     });
