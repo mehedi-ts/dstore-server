@@ -63,12 +63,13 @@ const registerUser = async (req, res, next) => {
     };
 
     //send this token in user email
-    await sendMailer({ emailData });
+    // await sendMailer({ emailData });
 
     return successResponseHandler(res, {
       statusCode: 201,
       message:
         "Registration successful! Please check your email to verify your account and complete the registration process.",
+      payload: { token },
     });
   } catch (error) {
     next(error);

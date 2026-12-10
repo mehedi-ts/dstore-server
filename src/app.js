@@ -5,6 +5,7 @@ const createError = require("http-errors");
 const userRouter = require("./routers/userRouters");
 const seedRouter = require("./routers/seedrouters");
 const { errorResponseHandler } = require("./utils/responsehandler");
+const testRouter = require("./routers/test.route");
 const app = express();
 
 const limiter = rateLimit({
@@ -21,6 +22,7 @@ app.use(morgan("dev"));
 
 app.use("/api/users", userRouter);
 app.use("/api/seed", seedRouter);
+app.use("/api/test", testRouter);
 
 // custom middelware
 app.get("/", (req, res) => {
